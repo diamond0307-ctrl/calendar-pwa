@@ -2,11 +2,16 @@
 
 const STORAGE_KEY = 'simple-jp-calendar.events.v1';
 const dateLabel = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'full' });
-const weekdays = ['sunday', '', '', '', '', '', 'saturday'];
+const monthColors = [
+  '#98dbc6', '#f6b6c3', '#f4ec9b', '#f18d9e', '#bdebdc', '#5bc8ac',
+  '#80d6c6', '#e6d72a', '#f1e56b', '#f3a3b1', '#a4ded5', '#f8cbd3',
+];
 const days = document.querySelector('#days');
 const monthPages = days.parentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const monthHeading = document.querySelector('#month-heading');
+const calendarHeader = document.querySelector('.calendar-header');
+const themeColor = document.querySelector('meta[name="theme-color"]');
 const sheet = document.querySelector('#day-sheet');
 const sheetDate = document.querySelector('#sheet-date');
 const sheetBody = sheet.querySelector('.sheet-body');
@@ -112,12 +117,14 @@ function eventChip(event) {
 function renderMonth() {
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
-  const offset = month.getDay();
+  const offset = (month.getDay() + 6) % 7;
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
   const weekCount = Math.ceil((offset + lastDay) / 7);
   const currentDay = dayKey(today);
   const focusedDay = document.activeElement?.dataset.day;
   monthHeading.textContent = year + '年' + (monthIndex + 1) + '月';
+  calendarHeader.style.setProperty('--banner-color', monthColors[monthIndex]);
+  themeColor.content = monthColors[monthIndex];
   days.style.setProperty('--weeks', weekCount);
 
   const grid = document.createDocumentFragment();
@@ -129,7 +136,8 @@ function renderMonth() {
     button.type = 'button';
     button.dataset.day = key;
     button.setAttribute('aria-haspopup', 'dialog');
-    if (weekdays[index % 7]) button.classList.add(weekdays[index % 7]);
+    if (date.getDay() === 0) button.classList.add('sunday');
+    if (date.getDay() === 6) button.classList.add('saturday');
     if (date.getMonth() !== monthIndex) button.classList.add('day--outside');
     if (key === currentDay) button.setAttribute('aria-current', 'date');
 
