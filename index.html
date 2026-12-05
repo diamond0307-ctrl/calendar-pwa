@@ -65,13 +65,15 @@
             <label data-color="blue"><input type="radio" name="color" value="blue"><span>青</span></label>
             <label data-color="orange"><input type="radio" name="color" value="orange"><span>オレンジ</span></label>
           </fieldset>
-          <p id="form-error" class="form-error" role="alert" hidden></p>
-          <div class="form-actions">
-            <button id="cancel-edit" type="button" hidden>編集をやめる</button>
-            <button class="save" type="submit">保存</button>
-          </div>
         </form>
       </div>
+      <footer class="sheet-footer">
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button id="cancel-edit" type="button" hidden>編集をやめる</button>
+          <button class="save" type="submit" form="event-form">保存</button>
+        </div>
+      </footer>
     </div>
   </dialog>
 

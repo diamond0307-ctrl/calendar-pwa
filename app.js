@@ -66,7 +66,6 @@ function updateEvents(change) {
     return true;
   } catch {
     showError('予定を保存できませんでした。ブラウザの保存設定をご確認ください。');
-    formError.scrollIntoView({ block: 'nearest' });
     return false;
   }
 }
@@ -213,11 +212,19 @@ function renderList() {
 function fitSheetToViewport() {
   const viewport = window.visualViewport;
   if (!viewport || !sheet.open) return;
-  sheet.style.top = viewport.offsetTop + 'px';
-  sheet.style.height = viewport.height + 'px';
+  Object.assign(sheet.style, {
+    top: viewport.offsetTop + 'px',
+    left: viewport.offsetLeft + 'px',
+    width: viewport.width + 'px',
+    height: viewport.height + 'px',
+  });
   const field = document.activeElement;
-  if (form.contains(field) && field.getBoundingClientRect().bottom > sheetBody.getBoundingClientRect().bottom) {
-    field.scrollIntoView({ block: 'nearest' });
+  if (form.contains(field)) {
+    const fieldBounds = field.getBoundingClientRect();
+    const bodyBounds = sheetBody.getBoundingClientRect();
+    if (fieldBounds.bottom > bodyBounds.bottom) {
+      sheetBody.scrollTop += fieldBounds.bottom - bodyBounds.bottom + 8;
+    }
   }
 }
 
@@ -276,8 +283,7 @@ sheet.addEventListener('click', (event) => {
 sheet.addEventListener('close', () => {
   days.querySelector('[data-day="' + selectedDay + '"]')?.focus({ preventScroll: true });
   selectedDay = '';
-  sheet.style.removeProperty('top');
-  sheet.style.removeProperty('height');
+  sheet.removeAttribute('style');
 });
 window.visualViewport?.addEventListener('resize', fitSheetToViewport);
 window.visualViewport?.addEventListener('scroll', fitSheetToViewport);
