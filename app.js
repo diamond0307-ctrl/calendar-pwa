@@ -4,6 +4,8 @@ const STORAGE_KEY = 'simple-jp-calendar.events.v1';
 const dateLabel = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'full' });
 const weekdays = ['sunday', '', '', '', '', '', 'saturday'];
 const days = document.querySelector('#days');
+const monthPages = days.parentElement;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const monthHeading = document.querySelector('#month-heading');
 const sheet = document.querySelector('#day-sheet');
 const sheetDate = document.querySelector('#sheet-date');
@@ -23,6 +25,7 @@ let month = firstOfMonth(today);
 let selectedDay = '';
 let editingId = '';
 let events = {};
+let turningPage = null;
 
 function firstOfMonth(date) {
   return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -147,9 +150,33 @@ function renderMonth() {
   if (focusedDay) days.querySelector('[data-day="' + focusedDay + '"]')?.focus();
 }
 
-function moveMonth(offset) {
-  month = new Date(month.getFullYear(), month.getMonth() + offset, 1);
+function showMonth(nextMonth) {
+  turningPage?.remove();
+  turningPage = null;
+
+  if (!reducedMotion.matches && nextMonth.getTime() !== month.getTime()) {
+    const previousPage = days.cloneNode(true);
+    previousPage.removeAttribute('id');
+    previousPage.setAttribute('aria-hidden', 'true');
+    previousPage.setAttribute('inert', '');
+    previousPage.classList.add('turning-page');
+    if (nextMonth < month) previousPage.classList.add('turning-page--back');
+    previousPage.style.height = days.getBoundingClientRect().height + 'px';
+    previousPage.addEventListener('animationend', (event) => {
+      if (event.animationName !== 'turn-page') return;
+      previousPage.remove();
+      if (turningPage === previousPage) turningPage = null;
+    });
+    monthPages.append(previousPage);
+    turningPage = previousPage;
+  }
+
+  month = nextMonth;
   renderMonth();
+}
+
+function moveMonth(offset) {
+  showMonth(new Date(month.getFullYear(), month.getMonth() + offset, 1));
 }
 
 function resetForm() {
@@ -315,8 +342,7 @@ document.querySelector('#previous').addEventListener('click', () => moveMonth(-1
 document.querySelector('#next').addEventListener('click', () => moveMonth(1));
 document.querySelector('#today').addEventListener('click', () => {
   today = new Date();
-  month = firstOfMonth(today);
-  renderMonth();
+  showMonth(firstOfMonth(today));
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && dayKey(new Date()) !== dayKey(today)) {

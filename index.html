@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f6f5f1">
+  <meta name="theme-color" content="#98dbc6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="カレンダー">
@@ -34,7 +34,9 @@
       <div class="weekdays" aria-hidden="true">
         <span class="sunday">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="saturday">土</span>
       </div>
-      <div id="days" class="days"></div>
+      <div class="month-pages">
+        <div id="days" class="days"></div>
+      </div>
     </section>
   </main>
 
@@ -60,10 +62,10 @@
           <label class="field">メモ <span class="optional">任意</span><textarea name="memo" rows="2"></textarea></label>
           <fieldset class="colors">
             <legend>色</legend>
-            <label data-color="green"><input type="radio" name="color" value="green" checked><span>緑</span></label>
-            <label data-color="red"><input type="radio" name="color" value="red"><span>赤</span></label>
-            <label data-color="blue"><input type="radio" name="color" value="blue"><span>青</span></label>
-            <label data-color="orange"><input type="radio" name="color" value="orange"><span>オレンジ</span></label>
+            <label data-color="blue"><input type="radio" name="color" value="blue"><span>ミント</span></label>
+            <label data-color="green"><input type="radio" name="color" value="green" checked><span>ターコイズ</span></label>
+            <label data-color="orange"><input type="radio" name="color" value="orange"><span>黄色</span></label>
+            <label data-color="red"><input type="radio" name="color" value="red"><span>ピンク</span></label>
           </fieldset>
         </form>
       </div>
