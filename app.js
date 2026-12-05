@@ -70,6 +70,7 @@ function updateEvents(change) {
     else delete data[selectedDay];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     events = data;
+    document.dispatchEvent(new Event('calendar-events-saved'));
     showError('');
     return true;
   } catch {

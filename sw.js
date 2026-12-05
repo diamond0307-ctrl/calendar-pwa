@@ -1,9 +1,9 @@
 'use strict';
 
 const cachePrefix = 'simple-jp-calendar:' + self.registration.scope + ':';
-const cacheName = cachePrefix + 'v5';
+const cacheName = cachePrefix + 'v6';
 const files = [
-  './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
+  './', './index.html', './styles.css', './app.js', './notifications.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 const appUrls = new Set(files.map((path) => new URL(path, self.registration.scope).href));
@@ -30,5 +30,29 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     return (await cache.match(event.request)) || fetch(event.request);
+  })());
+});
+
+self.addEventListener('push', (event) => {
+  let tag;
+  try {
+    tag = event.data?.json()?.tag;
+  } catch {
+    tag = undefined;
+  }
+  event.waitUntil(self.registration.showNotification('カレンダー', {
+    body: '10分後に予定があります',
+    icon: './icons/icon-192.png',
+    tag,
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find((window) => window.url.startsWith(self.registration.scope));
+    if (existing) await existing.focus();
+    else await self.clients.openWindow(self.registration.scope);
   })());
 });
