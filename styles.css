@@ -51,7 +51,7 @@ h1 { margin: 0; color: var(--green); font-size: clamp(22px, 6.1vw, 37px); line-h
   color: var(--green);
 }
 #today { padding-inline: 9px; font-size: 14px; font-weight: 700; }
-.month { display: flex; flex-direction: column; flex: 1; min-height: 0; --cell-height: 96px; --gap: 3px; }
+.month { display: flex; flex-direction: column; flex: 1; min-height: 0; touch-action: pan-y pinch-zoom; --cell-height: 96px; --gap: 3px; }
 .weekdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--gap); }
 .weekdays { flex: none; padding-block: 4px 6px; text-align: center; color: var(--muted); font-size: 12px; font-weight: 700; }
 .days {

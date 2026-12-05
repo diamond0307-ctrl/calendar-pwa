@@ -288,6 +288,29 @@ sheet.addEventListener('close', () => {
 window.visualViewport?.addEventListener('resize', fitSheetToViewport);
 window.visualViewport?.addEventListener('scroll', fitSheetToViewport);
 
+const monthView = days.closest('.month');
+let swipeStart = null;
+
+monthView.addEventListener('touchstart', (event) => {
+  swipeStart = event.touches.length === 1 ? event.touches[0] : null;
+}, { passive: true });
+monthView.addEventListener('touchcancel', () => {
+  swipeStart = null;
+}, { passive: true });
+monthView.addEventListener('touchend', (event) => {
+  const start = swipeStart;
+  const end = event.changedTouches[0];
+  swipeStart = null;
+  if (!start || event.touches.length || end?.identifier !== start.identifier) return;
+
+  const distanceX = end.clientX - start.clientX;
+  const distanceY = end.clientY - start.clientY;
+  if (Math.abs(distanceX) < 48 || Math.abs(distanceX) < Math.abs(distanceY) * 1.5) return;
+
+  event.preventDefault();
+  moveMonth(distanceX < 0 ? 1 : -1);
+}, { passive: false });
+
 document.querySelector('#previous').addEventListener('click', () => moveMonth(-1));
 document.querySelector('#next').addEventListener('click', () => moveMonth(1));
 document.querySelector('#today').addEventListener('click', () => {
