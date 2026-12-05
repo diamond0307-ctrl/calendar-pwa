@@ -1,0 +1,306 @@
+'use strict';
+
+const STORAGE_KEY = 'simple-jp-calendar.events.v1';
+const dateLabel = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'full' });
+const weekdays = ['sunday', '', '', '', '', '', 'saturday'];
+const days = document.querySelector('#days');
+const monthHeading = document.querySelector('#month-heading');
+const sheet = document.querySelector('#day-sheet');
+const sheetDate = document.querySelector('#sheet-date');
+const sheetBody = sheet.querySelector('.sheet-body');
+const closeSheet = document.querySelector('#close-sheet');
+const list = document.querySelector('#event-list');
+const noEvents = document.querySelector('#no-events');
+const form = document.querySelector('#event-form');
+const formHeading = document.querySelector('#form-heading');
+const titleInput = document.querySelector('#event-title');
+const cancelEdit = document.querySelector('#cancel-edit');
+const formError = document.querySelector('#form-error');
+const trashIcon = document.querySelector('#trash-icon');
+
+let today = new Date();
+let month = firstOfMonth(today);
+let selectedDay = '';
+let editingId = '';
+let events = {};
+
+function firstOfMonth(date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+function dayKey(date) {
+  const pad = (number) => String(number).padStart(2, '0');
+  return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-');
+}
+
+function storedEvents() {
+  const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
+    throw new Error('Invalid calendar storage');
+  }
+  return stored;
+}
+
+function refreshEvents() {
+  try {
+    events = storedEvents();
+  } catch {
+    // Keep the last readable data visible when storage is temporarily unavailable.
+  }
+}
+
+function showError(message) {
+  formError.textContent = message;
+  formError.hidden = !message;
+}
+
+function updateEvents(change) {
+  try {
+    const data = storedEvents();
+    const updated = change(data[selectedDay] || []);
+    if (updated.length) data[selectedDay] = updated;
+    else delete data[selectedDay];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    events = data;
+    showError('');
+    return true;
+  } catch {
+    showError('予定を保存できませんでした。ブラウザの保存設定をご確認ください。');
+    formError.scrollIntoView({ block: 'nearest' });
+    return false;
+  }
+}
+
+function eventsFor(key) {
+  return [...(events[key] || [])].sort((a, b) =>
+    (a.start || a.end || '00:00').localeCompare(b.start || b.end || '00:00'));
+}
+
+function item(tag, className, content) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (content) element.textContent = content;
+  return element;
+}
+
+function timeText(event) {
+  if (event.start && event.end) return event.start + '–' + event.end;
+  if (event.start) return event.start + '〜';
+  if (event.end) return '〜' + event.end;
+  return '';
+}
+
+function eventChip(event) {
+  const chip = item('span', 'event-chip');
+  chip.dataset.color = event.color;
+  const time = timeText(event);
+  if (time) {
+    const timeLine = item('span', 'chip-time');
+    if (event.start && event.end) {
+      timeLine.append(event.start + '–', item('wbr'), event.end);
+    } else {
+      timeLine.textContent = time;
+    }
+    chip.append(timeLine);
+  }
+  chip.append(item('span', 'chip-title', event.title));
+  return chip;
+}
+
+function renderMonth() {
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
+  const offset = month.getDay();
+  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+  const weekCount = Math.ceil((offset + lastDay) / 7);
+  const currentDay = dayKey(today);
+  const focusedDay = document.activeElement?.dataset.day;
+  monthHeading.textContent = year + '年' + (monthIndex + 1) + '月';
+  days.style.setProperty('--weeks', weekCount);
+
+  const grid = document.createDocumentFragment();
+  for (let index = 0; index < weekCount * 7; index++) {
+    const date = new Date(year, monthIndex, index - offset + 1);
+    const key = dayKey(date);
+    const appointments = eventsFor(key);
+    const button = item('button', 'day');
+    button.type = 'button';
+    button.dataset.day = key;
+    button.setAttribute('aria-haspopup', 'dialog');
+    if (weekdays[index % 7]) button.classList.add(weekdays[index % 7]);
+    if (date.getMonth() !== monthIndex) button.classList.add('day--outside');
+    if (key === currentDay) button.setAttribute('aria-current', 'date');
+
+    const label = dateLabel.format(date);
+    const first = appointments[0];
+    button.setAttribute('aria-label', first
+      ? label + '、予定' + appointments.length + '件、' + first.title
+      : label);
+    button.append(item('span', 'date-number', String(date.getDate())));
+    if (first) button.append(eventChip(first));
+    if (appointments.length > 1) {
+      button.append(item('span', 'more', '他' + (appointments.length - 1) + '件'));
+    }
+    button.addEventListener('click', () => openDay(date));
+    grid.append(button);
+  }
+  days.replaceChildren(grid);
+  if (focusedDay) days.querySelector('[data-day="' + focusedDay + '"]')?.focus();
+}
+
+function moveMonth(offset) {
+  month = new Date(month.getFullYear(), month.getMonth() + offset, 1);
+  renderMonth();
+}
+
+function resetForm() {
+  editingId = '';
+  form.reset();
+  formHeading.textContent = '予定を追加';
+  cancelEdit.hidden = true;
+  titleInput.removeAttribute('aria-invalid');
+  showError('');
+}
+
+function editEvent(event) {
+  editingId = event.id;
+  for (const field of ['title', 'start', 'end', 'memo', 'color']) {
+    form.elements.namedItem(field).value = event[field];
+  }
+  formHeading.textContent = '予定を編集';
+  cancelEdit.hidden = false;
+  titleInput.removeAttribute('aria-invalid');
+  showError('');
+  renderList();
+  titleInput.focus();
+}
+
+function renderList() {
+  const appointments = eventsFor(selectedDay);
+  noEvents.hidden = appointments.length > 0;
+  list.replaceChildren();
+
+  for (const event of appointments) {
+    const row = item('li');
+    const edit = item('button', 'event-edit');
+    edit.type = 'button';
+    edit.dataset.color = event.color;
+    edit.setAttribute('aria-pressed', String(event.id === editingId));
+    edit.append(item('strong', '', event.title));
+    const time = timeText(event);
+    if (time) edit.append(item('span', '', time));
+    if (event.memo) edit.append(item('span', '', event.memo));
+    edit.addEventListener('click', () => editEvent(event));
+
+    const trash = item('button', 'trash');
+    trash.type = 'button';
+    trash.setAttribute('aria-label', '「' + event.title + '」を削除');
+    trash.append(trashIcon.content.cloneNode(true));
+    trash.addEventListener('click', () => {
+      if (!updateEvents((entries) => entries.filter((entry) => entry.id !== event.id))) return;
+      if (editingId === event.id) resetForm();
+      renderMonth();
+      renderList();
+      const nextRow = list.children[rowIndex];
+      (nextRow?.querySelector('.trash') || closeSheet).focus({ preventScroll: true });
+    });
+    const rowIndex = list.children.length;
+    row.append(edit, trash);
+    list.append(row);
+  }
+}
+
+function fitSheetToViewport() {
+  const viewport = window.visualViewport;
+  if (!viewport || !sheet.open) return;
+  sheet.style.top = viewport.offsetTop + 'px';
+  sheet.style.height = viewport.height + 'px';
+  const field = document.activeElement;
+  if (form.contains(field) && field.getBoundingClientRect().bottom > sheetBody.getBoundingClientRect().bottom) {
+    field.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function openDay(date) {
+  selectedDay = dayKey(date);
+  sheetDate.textContent = dateLabel.format(date);
+  resetForm();
+  renderList();
+  sheet.showModal();
+  sheetBody.scrollTop = 0;
+  fitSheetToViewport();
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const values = Object.fromEntries(new FormData(form));
+  values.title = values.title.trim();
+  values.memo = values.memo.trim();
+  if (!values.title) {
+    titleInput.setAttribute('aria-invalid', 'true');
+    showError('タイトルを入力してください。');
+    titleInput.focus();
+    return;
+  }
+
+  const event = {
+    ...values,
+    id: editingId || (globalThis.crypto?.randomUUID?.() ?? (Date.now() + '-' + Math.random())),
+  };
+  if (!updateEvents((entries) => editingId
+    ? entries.map((entry) => entry.id === editingId ? event : entry)
+    : [...entries, event])) return;
+
+  resetForm();
+  renderMonth();
+  renderList();
+  closeSheet.focus();
+  sheetBody.scrollTop = 0;
+});
+
+titleInput.addEventListener('input', () => {
+  if (titleInput.hasAttribute('aria-invalid')) {
+    titleInput.removeAttribute('aria-invalid');
+    showError('');
+  }
+});
+cancelEdit.addEventListener('click', () => {
+  resetForm();
+  renderList();
+  titleInput.focus();
+});
+closeSheet.addEventListener('click', () => sheet.close());
+sheet.addEventListener('click', (event) => {
+  if (event.target === sheet) sheet.close();
+});
+sheet.addEventListener('close', () => {
+  days.querySelector('[data-day="' + selectedDay + '"]')?.focus({ preventScroll: true });
+  selectedDay = '';
+  sheet.style.removeProperty('top');
+  sheet.style.removeProperty('height');
+});
+window.visualViewport?.addEventListener('resize', fitSheetToViewport);
+window.visualViewport?.addEventListener('scroll', fitSheetToViewport);
+
+document.querySelector('#previous').addEventListener('click', () => moveMonth(-1));
+document.querySelector('#next').addEventListener('click', () => moveMonth(1));
+document.querySelector('#today').addEventListener('click', () => {
+  today = new Date();
+  month = firstOfMonth(today);
+  renderMonth();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && dayKey(new Date()) !== dayKey(today)) {
+    today = new Date();
+    renderMonth();
+  }
+});
+
+refreshEvents();
+renderMonth();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    // Safari can run the app directly over local HTTP without offline caching.
+  });
+}
