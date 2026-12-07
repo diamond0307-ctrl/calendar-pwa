@@ -52,16 +52,18 @@
         <button id="close-sheet" type="button" aria-label="閉じる" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </header>
       <div class="sheet-body">
-        <section aria-labelledby="schedule-heading">
-          <h3 id="schedule-heading">この日の予定</h3>
-          <p id="no-events" class="empty">予定はありません</p>
-          <ul id="event-list" class="event-list"></ul>
-        </section>
-        <form id="event-form" novalidate aria-labelledby="form-heading">
+        <div class="form-heading-row">
           <h3 id="form-heading">予定を追加</h3>
-          <label class="field">タイトル<input id="event-title" name="title" type="text" required></label>
+          <button id="show-events" type="button" aria-controls="event-list" aria-expanded="false" hidden>予定を編集</button>
+        </div>
+        <ul id="event-list" class="event-list" aria-label="編集する予定" hidden></ul>
+        <form id="event-form" novalidate aria-labelledby="form-heading">
+          <label class="field title-field">タイトル<input id="event-title" name="title" type="text" placeholder="予定名を入力" required></label>
           <div class="time-fields">
-            <label class="field">開始時刻 <span class="optional">任意</span><input name="start" type="time"></label>
+            <div class="start-field">
+              <label class="field">開始時刻 <span class="optional">任意</span><input name="start" type="time"></label>
+              <button id="clear-start" type="button" aria-label="開始時刻を空欄にする" hidden>空欄にする</button>
+            </div>
             <label class="field">終了時刻 <span class="optional">任意</span><input name="end" type="time"></label>
           </div>
           <label class="field">メモ <span class="optional">任意</span><textarea name="memo" rows="2"></textarea></label>

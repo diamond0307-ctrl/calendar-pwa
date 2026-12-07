@@ -262,9 +262,27 @@ dialog::backdrop { background: rgb(23 40 32 / 43%); }
   padding: 8px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   border-top: 1px solid var(--line);
 }
-h3 { margin: 0 0 9px; font-size: 15px; }
-.empty { margin: 0; color: var(--muted); font-size: 14px; }
-.event-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.form-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.form-heading-row h3 { margin: 0; font-size: 15px; }
+#show-events, #clear-start {
+  flex: none;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.event-list {
+  display: grid;
+  gap: 5px;
+  max-height: min(28vh, 225px);
+  margin: 0 0 10px;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+}
 .event-list:empty { display: none; }
 .event-list li { display: flex; gap: 5px; min-width: 0; }
 .event-edit {
@@ -298,7 +316,6 @@ h3 { margin: 0 0 9px; font-size: 15px; }
   background: #fff;
   color: var(--sun);
 }
-form { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
 .field { display: block; min-width: 0; margin-bottom: 9px; font-size: 13px; font-weight: 700; }
 .optional { margin-inline-start: 3px; color: var(--muted); font-size: 11px; font-weight: 400; }
 .field input, .field textarea {
@@ -316,6 +333,32 @@ form { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
 }
 .field input[type="time"] { -webkit-appearance: none; appearance: none; }
 .field input[type="time"]::-webkit-date-and-time-value { text-align: start; }
+.title-field { margin-bottom: 13px; font-size: 15px; }
+.title-field input {
+  min-height: 62px;
+  padding: 10px 12px;
+  border-color: #8bbbaa;
+  background: var(--paper);
+  font-size: 21px;
+}
+.title-field input::placeholder { color: var(--muted); }
+.start-field { min-width: 0; }
+.start-field .field { position: relative; }
+.start-field:has(#clear-start[hidden]) input { color: transparent; }
+.start-field:has(#clear-start[hidden]) input::-webkit-datetime-edit { visibility: hidden; }
+.start-field:has(#clear-start[hidden]) input::-webkit-date-and-time-value { visibility: hidden; }
+.start-field:has(#clear-start[hidden]) .field::after {
+  position: absolute;
+  inset-inline-start: 9px;
+  bottom: 11px;
+  color: var(--muted);
+  content: "未設定";
+  font-size: 14px;
+  font-weight: 400;
+  pointer-events: none;
+}
+.start-field:has(#clear-start:not([hidden])) .field { margin-bottom: 0; }
+#clear-start { margin: 0 0 4px; }
 .field textarea { resize: vertical; }
 .time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .colors { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; margin: 0; padding: 0; border: 0; }

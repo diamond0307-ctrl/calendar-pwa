@@ -18,10 +18,12 @@ const sheetDate = document.querySelector('#sheet-date');
 const sheetBody = sheet.querySelector('.sheet-body');
 const closeSheet = document.querySelector('#close-sheet');
 const list = document.querySelector('#event-list');
-const noEvents = document.querySelector('#no-events');
+const showEvents = document.querySelector('#show-events');
 const form = document.querySelector('#event-form');
 const formHeading = document.querySelector('#form-heading');
 const titleInput = document.querySelector('#event-title');
+const startInput = form.elements.namedItem('start');
+const clearStart = document.querySelector('#clear-start');
 const cancelEdit = document.querySelector('#cancel-edit');
 const formError = document.querySelector('#form-error');
 const trashIcon = document.querySelector('#trash-icon');
@@ -197,9 +199,26 @@ function moveMonth(offset) {
   showMonth(new Date(month.getFullYear(), month.getMonth() + offset, 1));
 }
 
+function setListOpen(isOpen) {
+  list.hidden = !isOpen;
+  showEvents.setAttribute('aria-expanded', String(isOpen));
+  showEvents.textContent = isOpen ? '一覧を閉じる' : editingId ? '予定一覧' : '予定を編集';
+}
+
+function showStartClear() {
+  clearStart.hidden = !startInput.value;
+}
+
+function seedStartTime() {
+  if (!startInput.value) startInput.value = '00:00';
+  showStartClear();
+}
+
 function resetForm() {
   editingId = '';
   form.reset();
+  setListOpen(false);
+  showStartClear();
   formHeading.textContent = '予定を追加';
   cancelEdit.hidden = true;
   titleInput.removeAttribute('aria-invalid');
@@ -213,6 +232,8 @@ function editEvent(event) {
   }
   formHeading.textContent = '予定を編集';
   cancelEdit.hidden = false;
+  setListOpen(false);
+  showStartClear();
   titleInput.removeAttribute('aria-invalid');
   showError('');
   renderList();
@@ -221,7 +242,8 @@ function editEvent(event) {
 
 function renderList() {
   const appointments = eventsFor(selectedDay);
-  noEvents.hidden = appointments.length > 0;
+  showEvents.hidden = appointments.length === 0;
+  if (showEvents.hidden) setListOpen(false);
   list.replaceChildren();
 
   for (const event of appointments) {
@@ -246,7 +268,10 @@ function renderList() {
       renderMonth();
       renderList();
       const nextRow = list.children[rowIndex];
-      (nextRow?.querySelector('.trash') || closeSheet).focus({ preventScroll: true });
+      const focusTarget = !list.hidden && nextRow
+        ? nextRow.querySelector('.trash')
+        : showEvents.hidden ? closeSheet : showEvents;
+      focusTarget.focus({ preventScroll: true });
     });
     const rowIndex = list.children.length;
     row.append(edit, trash);
@@ -315,6 +340,19 @@ titleInput.addEventListener('input', () => {
     titleInput.removeAttribute('aria-invalid');
     showError('');
   }
+});
+showEvents.addEventListener('click', () => setListOpen(list.hidden));
+startInput.closest('label').addEventListener('pointerup', seedStartTime);
+startInput.addEventListener('click', seedStartTime);
+startInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') seedStartTime();
+});
+startInput.addEventListener('input', showStartClear);
+startInput.addEventListener('change', showStartClear);
+clearStart.addEventListener('click', () => {
+  startInput.value = '';
+  closeSheet.focus({ preventScroll: true });
+  showStartClear();
 });
 cancelEdit.addEventListener('click', () => {
   resetForm();
