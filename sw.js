@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'simple-jp-calendar:' + self.registration.scope + ':';
-const cacheName = cachePrefix + 'v6';
+const cacheName = cachePrefix + 'v7';
 const files = [
   './', './index.html', './styles.css', './app.js', './notifications.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',

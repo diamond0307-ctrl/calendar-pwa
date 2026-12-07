@@ -148,6 +148,13 @@ h1 { margin: 0; color: var(--accent-ink); font-size: clamp(22px, 6.1vw, 37px); l
 }
 .day:focus-visible { outline-offset: -2px; }
 .day--outside { background: #e0f2eb; border-color: #cce5da; }
+.day-heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
 .date-number {
   display: grid;
   place-items: center;
@@ -191,7 +198,20 @@ h1 { margin: 0; color: var(--accent-ink); font-size: clamp(22px, 6.1vw, 37px); l
   font-weight: 700;
   line-height: 1.2;
 }
-.more { padding-inline: 2px; color: var(--muted); font-size: 9px; line-height: 1.15; white-space: nowrap; }
+.more { min-width: 0; overflow: hidden; color: var(--muted); font-size: 9px; line-height: 1.15; white-space: nowrap; }
+.event-previews {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
+  container: event-previews / size;
+}
 
 dialog {
   position: fixed;
@@ -342,10 +362,24 @@ form { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
   .weekdays { padding-block: 2px; }
   .day { flex-direction: row; align-items: flex-start; padding-block: 1px; }
   .date-number { width: 17px; height: 17px; font-size: 10px; }
-  .event-chip { flex: 1; padding-block: 0; }
-  .more { display: none; }
+  .event-previews { align-self: stretch; }
+  .event-chip { padding-block: 0; }
   .chip-time { font-size: 8px; }
   .chip-title { font-size: 9px; }
+}
+.day--busy .date-number { width: 20px; height: 20px; font-size: 12px; }
+.day--busy .event-previews { gap: 1px; }
+.day--busy .event-chip { padding-block: 0; }
+.day--busy .chip-time { font-size: 8px; }
+.day--busy .chip-title { font-size: 10px; line-height: 1; }
+@container event-previews (max-height: 152px) {
+  [data-count="5"] .chip-time { display: none; }
+}
+@container event-previews (max-height: 120px) {
+  [data-count="4"] .chip-time { display: none; }
+}
+@container event-previews (max-height: 105px) {
+  .day--busy .chip-title { font-size: 9.5px; }
 }
 @media (hover: hover) {
   .day:hover { border-color: var(--turquoise); }

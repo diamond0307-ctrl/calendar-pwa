@@ -1,6 +1,7 @@
 'use strict';
 
 const STORAGE_KEY = 'simple-jp-calendar.events.v1';
+const MONTH_PREVIEW_LIMIT = 5;
 const dateLabel = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'full' });
 const monthColors = [
   '#98dbc6', '#f6b6c3', '#f4ec9b', '#f18d9e', '#bdebdc', '#5bc8ac',
@@ -142,16 +143,24 @@ function renderMonth() {
     if (date.getMonth() !== monthIndex) button.classList.add('day--outside');
     if (key === currentDay) button.setAttribute('aria-current', 'date');
 
-    const label = dateLabel.format(date);
-    const first = appointments[0];
-    button.setAttribute('aria-label', first
-      ? label + '、予定' + appointments.length + '件、' + first.title
-      : label);
-    button.append(item('span', 'date-number', String(date.getDate())));
-    if (first) button.append(eventChip(first));
-    if (appointments.length > 1) {
-      button.append(item('span', 'more', '他' + (appointments.length - 1) + '件'));
+    const previews = appointments.slice(0, MONTH_PREVIEW_LIMIT);
+    const remaining = appointments.length - previews.length;
+    const label = [dateLabel.format(date)];
+    const dayHeading = item('span', 'day-heading');
+    dayHeading.append(item('span', 'date-number', String(date.getDate())));
+    if (remaining) dayHeading.append(item('span', 'more', '+' + remaining));
+    button.append(dayHeading);
+
+    if (previews.length) {
+      label.push('予定' + appointments.length + '件', ...previews.map((appointment) => appointment.title));
+      const previewList = item('span', 'event-previews');
+      previewList.dataset.count = previews.length;
+      if (previews.length >= 4) button.classList.add('day--busy');
+      previewList.append(...previews.map(eventChip));
+      button.append(previewList);
     }
+
+    button.setAttribute('aria-label', label.join('、'));
     button.addEventListener('click', () => openDay(date));
     grid.append(button);
   }
